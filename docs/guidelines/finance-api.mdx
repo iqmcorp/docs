@@ -1018,28 +1018,44 @@ Get the ad serving cost details for a specific Customer.
 <div class="endpoint-container">
   <div class="child1">
 
-Add or update third-party cost details. This endpoint is accessible only by Workspace Organization users.
+Add, update or disable the third-party cost for a Workspace or one of its Advertisers, or set whether an Advertiser's third-party cost can be edited. This endpoint is accessible only by Workspace Organization users.
 
-If the Workspace user is setting or updating the cost for their own Workspace, the <var>owId</var> can be passed as <var>null</var> (it will be derived from the logged-in user context). For Advertiser-level cost configuration, <var>owId</var> must be provided explicitly.
+Send exactly one of <var>isThirdPartyCostEnabled</var> or <var>isEditingThirdPartyCostEnabled</var>:
+
+* <var>isThirdPartyCostEnabled</var> <var>true</var>: add or update the cost. <var>cost</var> is required.
+* <var>isThirdPartyCostEnabled</var> <var>false</var>: disable the existing cost.
+* <var>isEditingThirdPartyCostEnabled</var>: allow (<var>true</var>) or block (<var>false</var>) editing of an Advertiser's existing cost. <var>owId</var> is required and must be an Advertiser in the same Workspace.
+
+To add, update or disable the cost for your own Workspace, pass <var>owId</var> as <var>null</var> or leave it out; it's taken from the logged-in user. For an Advertiser, pass its <var>owId</var>.
 
 | Request schema |  |
 | ----  | --- |
-| `owId` <br /><span class="type-text">integer</span> | Organization Workspace ID of the Workspace or Advertiser (optional for Workspace self, required for Advertiser). |
-| `cost` <br /><span class="type-text">number</span> | Third-party cost value (range: greater than 0, up to 999). |
+| `owId` <br /><span class="type-text">integer</span> | Organization Workspace ID of the Workspace or Advertiser. Optional for your own Workspace; required for an Advertiser and with `isEditingThirdPartyCostEnabled`. |
+| `isThirdPartyCostEnabled` <br /><span class="type-text">boolean</span> | `true` to add or update the cost, `false` to disable it. |
+| `isEditingThirdPartyCostEnabled` <br /><span class="type-text">boolean</span> | `true` to allow editing of the Advertiser's third-party cost, `false` to block it. |
+| `cost` <br /><span class="type-text">number</span> | Third-party cost value, greater than 0 and up to 999. Required when `isThirdPartyCostEnabled` is `true`. |
 
 </div><div class="child2">
 
-```json title="Request sample (Advertiser)"
+```json title="Request sample (add or update)"
 {
     "owId": 123456,
+    "isThirdPartyCostEnabled": true,
     "cost": 150.0
 }
 ```
 
-```json title="Request sample (Workspace)"
+```json title="Request sample (disable)"
 {
-    "owId": null,
-    "cost": 150.0
+    "owId": 123456,
+    "isThirdPartyCostEnabled": false
+}
+```
+
+```json title="Request sample (allow editing)"
+{
+    "owId": 123456,
+    "isEditingThirdPartyCostEnabled": true
 }
 ```
 
@@ -1052,8 +1068,29 @@ If the Workspace user is setting or updating the cost for their own Workspace, t
 }
 ```
 
+
 <details className="objectPropertiesDetails" style={{ maxWidth: "100%", padding: "1rem" }}>
 <summary style={{fontSize: "16px"}}>More responses</summary>
+
+```json title="Response 200 (disable)"
+{
+    "success": true,
+    "data": {
+        "message": "3rd party cost disabled successfully."
+    }
+}
+```
+
+```json title="Response 200 (allow editing)"
+{
+    "success": true,
+    "data": {
+        "customerOwId": 123456,
+        "isEditingThirdPartyCostEnabled": true,
+        "message": "3rd Party Cost editing is enabled for given user"
+    }
+}
+```
 
 ```json title="Response 422"
 {
@@ -1146,50 +1183,6 @@ Get the third-party cost details for a specific Customer. This endpoint is acces
 </div></div>
 
 ---
-
-### Disable third party cost
-
-<CopyUrl method="PATCH" url="https://api.iqm.com/api/v3/fa/customer/{customerOwId}/third-party-cost/disable" operationId="disableThirdPartyCost" />
-
-<div class="endpoint-container">
-  <div class="child1">
-
-Disable an existing third-party cost configuration. This endpoint is accessible only by Workspace Organization users.
-
-The third-party cost will be marked as inactive and the cost value set to null.
-
-| Path parameters |  |
-| ---- | --- |
-| `customerOwId` <br /><span class="type-text">integer</span> | Customer Organization Workspace ID of the Workspace or Advertiser for which the third-party cost is being disabled. |
-
-</div><div class="child2">
-
-```json title="Response 200"
-{
-    "success": true,
-    "data": {
-        "message": "3rd party cost disabled successfully."
-    }
-}
-```
-
-<details className="objectPropertiesDetails" style={{ maxWidth: "100%", padding: "1rem" }}>
-<summary style={{fontSize: "16px"}}>More responses</summary>
-
-```json title="Response 422"
-{
-    "success": false,
-    "errorObjects": [
-        {
-            "error": "User is not allowed to access provided customer details."
-        }
-    ]
-}
-```
-
-</details>
-
-</div></div>
 
 ## Invoice management
 
